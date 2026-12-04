@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+server/.venv/
+server/data/
+server/.env
+.pytest_cache/
+
+# Web
+web/node_modules/
+web/dist/
+
+# Agent
+agent/dist/
+agent/cmd/vmsetup/payload/*.gz
+agent/cmd/vmsetup/*.syso
+
+# Deployment secrets and generated material
+deploy/.env
+deploy/pki/out/
+deploy/agent_builds/*.exe
+
+# Local
+.claude/settings.local.json
+*.log

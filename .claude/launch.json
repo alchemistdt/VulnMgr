@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "vulnmgr-dev",
+      "runtimeExecutable": "C:\\Users\\x1070\\Desktop\\claudee\\server\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": ["C:\\Users\\x1070\\Desktop\\claudee\\server\\run_dev.py"],
+      "port": 8000
+    },
+    {
+      "name": "vulnmgr-lab",
+      "runtimeExecutable": "C:\\Users\\x1070\\Desktop\\claudee\\server\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": ["C:\\Users\\x1070\\Desktop\\claudee\\server\\run_dev.py", "--lab"],
+      "port": 8000
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+	# Certificates come from deploy/pki (private CA); no ACME on an internal lab VM.
+	auto_https off
+	admin off
+}
+
+:443 {
+	tls /certs/server.crt /certs/server.key {
+		protocols tls1.2 tls1.3
+	}
+	request_body {
+		max_size 10MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy app:8000
+}
+
+:80 {
+	redir https://{host}{uri} permanent
+}

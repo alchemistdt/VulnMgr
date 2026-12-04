@@ -1,0 +1,73 @@
+# VulnMgr test deployment for one Linux VM.  See docs/DEPLOY.md.
+#   cd deploy && cp .env.example .env   (fill it in)
+#   ./pki/make-ca.sh <dns-name> <vm-ip>
+#   docker compose up -d --build
+name: vulnmgr
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vulnmgr
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      VM_DB_APP_PASSWORD: ${VM_DB_APP_PASSWORD:?set VM_DB_APP_PASSWORD in deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/10-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d vulnmgr"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks: [backend]
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # The app connects as a non-superuser role so PostgreSQL Row-Level Security applies to it.
+      VM_DATABASE_URL: postgresql+psycopg://vulnmgr_app:${VM_DB_APP_PASSWORD}@db:5432/vulnmgr
+      VM_SECRET_KEY: ${VM_SECRET_KEY:?set VM_SECRET_KEY in deploy/.env}
+      VM_PUBLIC_URL: ${VM_PUBLIC_URL:?set VM_PUBLIC_URL in deploy/.env}
+      VM_AGENT_CA_PEM_FILE: /certs/ca.crt
+      VM_COOKIE_SECURE: "true"
+    volumes:
+      - appdata:/data
+      - ./agent_builds:/agent_builds:ro
+      - ./pki/out/ca.crt:/certs/ca.crt:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [backend, frontend]
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./pki/out/server.crt:/certs/server.crt:ro
+      - ./pki/out/server.key:/certs/server.key:ro
+      - caddydata:/data
+    networks: [frontend]
+
+networks:
+  backend:
+    internal: true   # the database is unreachable from outside the stack
+  frontend: {}
+
+volumes:
+  pgdata: {}
+  appdata: {}
+  caddydata: {}
